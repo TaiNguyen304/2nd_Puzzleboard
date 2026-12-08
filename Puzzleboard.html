@@ -11,6 +11,9 @@
             --vibrant-pink: #ff00cc;
             --deep-bg: #001a00;
             --border-color: rgb(128, 0, 128);
+            --cell-empty-bg: #61a252;
+            --cell-unopened-bg: #ffffff;
+            --cell-marked-bg: #0000ff;
         }
 
         /* Font-weight bold cho toàn bộ văn bản trên bảng */
@@ -158,7 +161,7 @@
             margin: 0;
             padding: 0;
             flex-shrink: 0;
-            background-color: #61a252;
+            background-color: var(--cell-empty-bg, #61a252);
             background-image: none;
 
             display: flex;
@@ -171,7 +174,7 @@
 
         .cell.active {
             background-image: none;
-            background-color: white;
+            background-color: var(--cell-unopened-bg, #ffffff);
             box-shadow: none !important;
             border: none !important;
             outline: none !important;
@@ -192,7 +195,7 @@
 
         .cell.marked {
             background-image: none;
-            background-color: blue;
+            background-color: var(--cell-marked-bg, #0000ff);
             box-shadow: none !important;
             border: none !important;
             outline: none !important;
@@ -341,6 +344,9 @@
         let currentSeconds = 45;
         let isTimerRunning = false;
         let boardTimerPos = null;
+        let localTimerEndMs = 0;
+        let lastTimerSessionId = null;
+        let lastRealtimeUpdateAt = Date.now();
 
         // Quản lý âm thanh toàn cục
         let audioContextUnlocked = false;
@@ -416,14 +422,22 @@
         function startLocalCountdown() {
             clearInterval(localCountdownInterval);
             localCountdownInterval = setInterval(() => {
-                if (currentSeconds > 0) {
-                    currentSeconds--;
-                    updateTimerUI(currentSeconds);
-                } else {
+                if (!isTimerRunning) {
                     clearInterval(localCountdownInterval);
+                    localCountdownInterval = null;
+                    return;
+                }
+                const nextSec = Math.max(0, Math.ceil((localTimerEndMs - Date.now()) / 1000));
+                if (nextSec !== currentSeconds) {
+                    currentSeconds = nextSec;
+                    updateTimerUI(currentSeconds);
+                }
+                if (currentSeconds <= 0) {
+                    clearInterval(localCountdownInterval);
+                    localCountdownInterval = null;
                     isTimerRunning = false;
                 }
-            }, 1000);
+            }, 200);
         }
 
         function updateTimerUI(seconds) {
@@ -438,6 +452,66 @@
                     target.style.color = '#000000';
                     target.innerText = seconds;
                 }
+            }
+        }
+
+        function parseTimerState(borderColorStr) {
+            if (!borderColorStr || typeof borderColorStr !== 'string') return null;
+            const match = borderColorStr.match(/\|TIMERSTATE:([^|]*)/);
+            if (!match || !match[1]) return null;
+            const parts = match[1].split(':');
+            if (parts.length < 3) return null;
+            return {
+                running: parts[0] === '1',
+                startSec: parseInt(parts[1], 10) || 0,
+                sessionId: parts[2]
+            };
+        }
+
+        function syncTimerFromData(data) {
+            if (!data) return;
+            const parsedState = data.border_color ? parseTimerState(data.border_color) : null;
+            const hasDbTimer = ('timer' in data && data.timer !== undefined && data.timer !== null && !isNaN(parseInt(data.timer, 10)));
+            const dbSec = hasDbTimer ? parseInt(data.timer, 10) : null;
+
+            if (parsedState) {
+                if (parsedState.running) {
+                    if (parsedState.sessionId !== lastTimerSessionId) {
+                        lastTimerSessionId = parsedState.sessionId;
+                        const initSec = (dbSec !== null && dbSec <= parsedState.startSec && dbSec >= 0) ? dbSec : parsedState.startSec;
+                        currentSeconds = initSec;
+                        localTimerEndMs = Date.now() + currentSeconds * 1000;
+                        isTimerRunning = currentSeconds > 0;
+                        updateTimerUI(currentSeconds);
+                        if (isTimerRunning) {
+                            startLocalCountdown();
+                        } else {
+                            clearInterval(localCountdownInterval);
+                            localCountdownInterval = null;
+                        }
+                    } else if (isTimerRunning && dbSec !== null) {
+                        const localRem = Math.max(0, Math.ceil((localTimerEndMs - Date.now()) / 1000));
+                        if (Math.abs(localRem - dbSec) > 1) {
+                            localTimerEndMs = Date.now() + dbSec * 1000;
+                            currentSeconds = dbSec;
+                            updateTimerUI(currentSeconds);
+                        }
+                    }
+                } else {
+                    lastTimerSessionId = parsedState.sessionId;
+                    clearInterval(localCountdownInterval);
+                    localCountdownInterval = null;
+                    isTimerRunning = false;
+                    currentSeconds = dbSec !== null ? dbSec : parsedState.startSec;
+                    updateTimerUI(currentSeconds);
+                }
+                return;
+            }
+
+            if (hasDbTimer || 'timer_running' in data) {
+                const nextTimer = hasDbTimer ? dbSec : currentSeconds;
+                const nextRunning = 'timer_running' in data ? data.timer_running : isTimerRunning;
+                handleTimerSync(nextTimer, nextRunning);
             }
         }
 
@@ -463,6 +537,7 @@
 
                 if (!isTimerRunning || isTimeMismatched || isNewRoundReset) {
                     currentSeconds = targetSec;
+                    localTimerEndMs = Date.now() + currentSeconds * 1000;
                     updateTimerUI(currentSeconds);
                     isTimerRunning = true;
                     if (currentSeconds > 0) {
@@ -696,31 +771,59 @@
             bannerEl.innerHTML = html;
         }
 
+        function applyCellColorsFromBorderStr(str) {
+            let emptyColor = '#61a252';
+            let unopenedColor = '#ffffff';
+            let markedColor = '#0000ff';
+            if (str && str.includes('|CELLCOLORS:')) {
+                const match = str.match(/\|CELLCOLORS:([^|]*)/);
+                if (match && match[1]) {
+                    const parts = match[1].split(',');
+                    if (parts[0] && /^#[0-9a-fA-F]{3,6}$/.test(parts[0].trim())) emptyColor = parts[0].trim();
+                    if (parts[1] && /^#[0-9a-fA-F]{3,6}$/.test(parts[1].trim())) unopenedColor = parts[1].trim();
+                    if (parts[2] && /^#[0-9a-fA-F]{3,6}$/.test(parts[2].trim())) markedColor = parts[2].trim();
+                }
+            }
+            document.documentElement.style.setProperty('--cell-empty-bg', emptyColor);
+            document.documentElement.style.setProperty('--cell-unopened-bg', unopenedColor);
+            document.documentElement.style.setProperty('--cell-marked-bg', markedColor);
+        }
+
         function applyBorderColorAndBanner(borderColorStr) {
             if (!borderColorStr) return;
+            applyCellColorsFromBorderStr(borderColorStr);
             let color = borderColorStr;
             let bannerText = '';
             let parsedTimerPos = null;
 
+            if (color.includes('|CELLCOLORS:')) {
+                color = color.replace(/\|CELLCOLORS:[^|]*/, '');
+            }
+            if (color.includes('|TIMERSTATE:')) {
+                color = color.replace(/\|TIMERSTATE:[^|]*/, '');
+            }
+
             if (color.includes('|ALLOWED_BUZZER:')) {
-                color = color.split('|ALLOWED_BUZZER:')[0];
+                color = color.replace(/\|ALLOWED_BUZZER:[^|]*/, '');
             }
 
             if (color.includes('|TIMERPOS:')) {
-                const timerParts = color.split('|TIMERPOS:');
-                color = timerParts[0];
-                const tNum = parseInt(timerParts[1], 10);
-                if (!isNaN(tNum) && tNum >= 1 && tNum <= 64) {
-                    parsedTimerPos = tNum;
-                } else {
-                    parsedTimerPos = null;
+                const match = color.match(/\|TIMERPOS:([^|]*)/);
+                if (match && match[1]) {
+                    const tNum = parseInt(match[1], 10);
+                    if (!isNaN(tNum) && tNum >= 1 && tNum <= 64) {
+                        parsedTimerPos = tNum;
+                    } else {
+                        parsedTimerPos = null;
+                    }
                 }
+                color = color.replace(/\|TIMERPOS:[^|]*/, '');
             }
 
             if (color.includes('|BANNER:')) {
-                const parts = color.split('|BANNER:');
-                color = parts[0];
-                bannerText = parts[1] || '';
+                const match = color.match(/\|BANNER:([^|]*)/);
+                if (match) bannerText = match[1] || '';
+                color = color.replace(/\|BANNER:[^|]*/, '');
             }
 
             if (color) {
@@ -750,18 +853,22 @@
             }
         }
 
-        async function fetchState() {
+        async function fetchState(isInitialLoad = true) {
             const { data, error } = await db.from('wheel_game').select('*').eq('room_id', getRoomFilterValue()).single();
             if (error) {
                 console.error("Lỗi fetch:", error);
                 return;
             }
             if (data) {
-                handleTimerSync(data.timer, data.timer_running);
+                syncTimerFromData(data);
 
                 // Đồng bộ trạng thái tín hiệu âm thanh ban đầu từ database khi vừa mở trang lên
                 if (data.current_sound) {
-                    lastPlayedSignal = data.current_sound;
+                    if (isInitialLoad) {
+                        lastPlayedSignal = data.current_sound;
+                    } else {
+                        handleSoundSync(data.current_sound);
+                    }
                 }
 
                 const modeScore = data.score_display_mode || 'round';
@@ -795,21 +902,20 @@
 
         window.onload = async () => {
             createBoard();
-            await fetchState();
+            await fetchState(true);
 
             db.channel('puzzle_realtime')
                 .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'wheel_game', filter: `room_id=eq.${encodeURIComponent(String(roomId))}` }, payload => {
                     const data = payload.new;
+                    lastRealtimeUpdateAt = Date.now();
 
                     // Theo dõi Realtime tín hiệu âm thanh mới từ Soundboard đổ về
                     if ('current_sound' in data) {
                         handleSoundSync(data.current_sound);
                     }
 
-                    if ('timer' in data || 'timer_running' in data) {
-                        const nextTimer = 'timer' in data ? data.timer : currentSeconds;
-                        const nextRunning = 'timer_running' in data ? data.timer_running : isTimerRunning;
-                        handleTimerSync(nextTimer, nextRunning);
+                    if ('timer' in data || 'timer_running' in data || 'border_color' in data) {
+                        syncTimerFromData(data);
                     }
 
                     const modeScore = data.score_display_mode || 'round';
@@ -864,6 +970,23 @@
                     applyLights(data);
                 })
                 .subscribe();
+
+            // Fallback polling để đồng bộ đồng hồ & trạng thái ngay cả khi WebSocket bị gián đoạn khác mạng
+            setInterval(async () => {
+                try {
+                    if (Date.now() - lastRealtimeUpdateAt > 3000) {
+                        await fetchState(false);
+                    } else {
+                        const { data } = await db.from('wheel_game').select('timer, border_color').eq('room_id', getRoomFilterValue()).maybeSingle();
+                        if (data) {
+                            syncTimerFromData(data);
+                            if (data.border_color) applyBorderColorAndBanner(data.border_color);
+                        }
+                    }
+                } catch (e) {
+                    console.error('Puzzleboard poll error:', e);
+                }
+            }, 1000);
         };
 
         function applyLights(data) {

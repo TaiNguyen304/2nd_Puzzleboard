@@ -768,6 +768,143 @@
 
         audio { display: none; }
 
+        /* 64-Cell Puzzle Grid Control (Column 3) */
+        .controller-puzzle-grid {
+            display: grid;
+            grid-template-columns: repeat(16, 1fr);
+            gap: 2px;
+            background: #001a00;
+            padding: 4px;
+            border-radius: 4px;
+            border: 2px solid var(--pink);
+        }
+
+        .ctrl-cell-btn {
+            width: 100%;
+            min-height: 22px;
+            padding: 2px 0;
+            border-radius: 2px;
+            border: 1px solid #2b5424;
+            background: #2f5e27;
+            color: #8ab882;
+            font-size: 0.6rem;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: default;
+        }
+
+        .ctrl-cell-btn.has-char {
+            background: #39ff14;
+            color: #000000;
+            border-color: #ffffff;
+            cursor: pointer;
+            font-size: 0.72rem;
+        }
+
+        .ctrl-cell-btn.decoding {
+            background: #ffff00;
+            color: #000000;
+            border-color: #ff9900;
+            cursor: pointer;
+            font-size: 0.72rem;
+        }
+
+        .ctrl-cell-btn.marked {
+            background: #0000ff !important;
+            color: #ffffff !important;
+            border-color: #00ffff;
+            cursor: pointer;
+            font-size: 0.72rem;
+        }
+
+        .ctrl-cell-btn.revealed {
+            background: #ffffff !important;
+            color: #000000 !important;
+            border-color: #39ff14;
+            cursor: default;
+            font-size: 0.72rem;
+        }
+
+        .ctrl-cell-btn:disabled {
+            opacity: 0.45;
+            cursor: default;
+        }
+
+        .ctrl-cell-btn.revealed:disabled {
+            opacity: 1;
+        }
+
+        /* 64-Cell Custom Text Panel (Column 2) */
+        .custom-64-panel {
+            background: #120624;
+            border: 2px solid #ff00cc !important;
+            border-radius: 8px;
+            padding: 8px 10px;
+            box-shadow: 0 0 12px rgba(255, 0, 204, 0.35);
+        }
+
+        .custom-64-title {
+            color: #39ff14;
+            text-align: center;
+            font-size: 0.78rem;
+            letter-spacing: 0.5px;
+            margin: 0 0 6px 0;
+            text-transform: uppercase;
+        }
+
+        .custom-64-grid-box {
+            background: #0b0618;
+            border: 1px solid #2b2147;
+            border-radius: 6px;
+            padding: 6px;
+            margin-bottom: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .custom-64-row {
+            display: grid;
+            grid-template-columns: repeat(16, 1fr);
+            gap: 2px;
+            width: 100%;
+        }
+
+        .custom-64-input {
+            width: 100%;
+            min-width: 0;
+            height: 22px;
+            background: #000000;
+            border: 1px solid #4a4a5e;
+            border-radius: 3px;
+            color: #ffffff;
+            text-align: center;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            padding: 0;
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        .custom-64-input:focus {
+            border-color: #39ff14;
+            box-shadow: 0 0 6px rgba(57, 255, 20, 0.7);
+        }
+
+        .custom-64-actions {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+        }
+
+        .custom-64-actions button {
+            padding: 8px 4px;
+            border-radius: 5px;
+            font-size: 0.74rem;
+        }
+
         @media (max-width: 1350px) {
             .controller-grid {
                 min-width: 1320px;
@@ -887,6 +1024,37 @@
                     <div class="st-item"><span class="st-lbl">Đồng hồ ĐB:</span> <span id="st-timer" class="st-val">45</span>s</div>
                     <div class="st-item st-full"><span class="st-lbl">Chủ đề:</span> <span id="st-cat" class="st-val">-</span></div>
                     <div class="st-item st-full"><span class="st-lbl">Ô chữ:</span> <span id="st-puz" class="st-val">-</span></div>
+                </div>
+            </div>
+
+            <!-- Cell Color Settings Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>SET MÀU Ô CHỮ</h3>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                    <div class="select-col">
+                        <label for="select-cell-empty-color">Ô TRỐNG:</label>
+                        <select id="select-cell-empty-color" onchange="applyCellColorsFromUI()">
+                            <option value="#61a252">Xanh lá (#61a252)</option>
+                            <option value="#00c0ff">Xanh da trời (#00c0ff)</option>
+                            <option value="#0000ff">Xanh dương (#0000ff)</option>
+                        </select>
+                    </div>
+                    <div class="select-col">
+                        <label for="select-cell-unopened-color">Ô CHƯA MỞ:</label>
+                        <select id="select-cell-unopened-color" onchange="applyCellColorsFromUI()">
+                            <option value="#ffffff">Trắng (#ffffff)</option>
+                            <option value="#ffff00">Vàng (#ffff00)</option>
+                        </select>
+                    </div>
+                    <div class="select-col">
+                        <label for="select-cell-marked-color">Ô ĐÁNH DẤU:</label>
+                        <select id="select-cell-marked-color" onchange="applyCellColorsFromUI()">
+                            <option value="#0000ff">Xanh dương (#0000ff)</option>
+                            <option value="#ffa500">Cam (#ffa500)</option>
+                        </select>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1160,6 +1328,18 @@
                     <button class="btn-stop-audio" onclick="stopAllSounds()">DỪNG ÂM THANH</button>
                 </div>
             </div>
+
+            <!-- BẢNG 64 Ô NHẬP TEXT TÙY CHỌN (16 - 16 - 16 - 16) -->
+            <div class="panel custom-64-panel">
+                <div class="custom-64-title">BẢNG 64 Ô NHẬP TEXT TÙY CHỌN (16 - 16 - 16 - 16)</div>
+                <div id="custom-64-grid" class="custom-64-grid-box"></div>
+                <div class="custom-64-actions">
+                    <button style="background: #39ff14; color: #000000;" onclick="custom64Set()">SET</button>
+                    <button style="background: #800080; color: #ffffff;" onclick="custom64ShowText()">HIỆN TEXT</button>
+                    <button style="background: #ff0000; color: #ffffff;" onclick="custom64Reset()">RESET</button>
+                    <button style="background: #ffff00; color: #000000;" onclick="custom64ClearText()">XÓA TEXT</button>
+                </div>
+            </div>
         </div>
 
         <!-- CỘT 3: BÀN PHÍM ĐIỀU KHIỂN & MỞ Ô THEO VỊ TRÍ -->
@@ -1229,6 +1409,14 @@
                     <button onclick="changeBorderColor('rgb(0,255,0)')" style="background: transparent; border: 2px solid rgb(0, 255, 0); color: white;">Xanh Lá</button>
                     <button onclick="changeBorderColor('rgb(255,255,255)')" style="background: #222; border: 2px solid rgb(255,255,255); color: #fff; text-shadow: 0 0 2px #000;">Trắng</button>
                 </div>
+            </div>
+
+            <!-- Puzzle Cell Control Section: ĐIỀU KHIỂN Ô CHỮ (64 ô) -->
+            <div class="panel puzzle-grid-control-section">
+                <div class="panel-header">
+                    <h3>ĐIỀU KHIỂN Ô CHỮ</h3>
+                </div>
+                <div id="controller-puzzle-grid" class="controller-puzzle-grid"></div>
             </div>
         </div>
 
@@ -1392,6 +1580,14 @@
         let quickInterval = null;
         let countdownInterval = null;
         let countdownValue = 45;
+        let timerEndMs = 0;
+        let timerRunning = false;
+        let timerSessionId = 0;
+        let controllerMarkedPositions = [];
+        let controllerRevealedPositions = [];
+        let controllerFullReveal = false;
+        let cellUpdateQueue = Promise.resolve();
+        let pendingCellWrites = 0;
         let scores = { red: { total: 0, round: 0 }, yellow: { total: 0, round: 0 }, blue: { total: 0, round: 0 } };
         let specialRoundCatIndex = 0;
         let currentRoomId = null;
@@ -1402,6 +1598,8 @@
 
         window.onload = async () => {
             renderKeyboard();
+            renderControllerPuzzleGrid();
+            renderCustom64Grid();
             const urlParams = new URLSearchParams(window.location.search);
             const rId = urlParams.get('roomid');
             if (rId) {
@@ -1424,6 +1622,36 @@
                 filter: 'room_id=eq.' + currentRoomId
             }, payload => {
                 const newData = payload.new;
+                if (pendingCellWrites === 0) {
+                    let gridNeedsRender = false;
+                    if ('board_layout' in newData) {
+                        try {
+                            currentLayout = newData.board_layout
+                                ? (typeof newData.board_layout === 'string' ? JSON.parse(newData.board_layout) : newData.board_layout)
+                                : null;
+                        } catch (e) {
+                            currentLayout = null;
+                        }
+                        gridNeedsRender = true;
+                    }
+                    if ('marked_positions' in newData) {
+                        controllerMarkedPositions = parsePosListStr(newData.marked_positions);
+                        gridNeedsRender = true;
+                    }
+                    if ('revealed_positions' in newData) {
+                        controllerRevealedPositions = parsePosListStr(newData.revealed_positions);
+                        gridNeedsRender = true;
+                    }
+                    if ('is_full_reveal' in newData) {
+                        controllerFullReveal = !!newData.is_full_reveal;
+                        gridNeedsRender = true;
+                    }
+                    if (gridNeedsRender) renderControllerPuzzleGrid();
+                }
+                if ('border_color' in newData && newData.border_color) {
+                    syncCellColorDropdownsFromBorder(newData.border_color);
+                }
+
                 if (!('buzzer_player' in newData)) return;
                 const bp = newData.buzzer_player;
                 const n = (bp === null || bp === undefined || bp === '') ? null : Number(bp);
@@ -1612,6 +1840,365 @@
             return words.join(" ") || "-";
         }
 
+        function parsePosListStr(str) {
+            if (!str || typeof str !== 'string') return [];
+            return str.split(',').map(x => parseInt(x.trim(), 10)).filter(n => !isNaN(n) && n >= 1 && n <= 64);
+        }
+
+        const CUSTOM_64_ROW_CONFIG = [
+            { r: 0, startCol: 0, length: 16 },
+            { r: 1, startCol: 0, length: 16 },
+            { r: 2, startCol: 0, length: 16 },
+            { r: 3, startCol: 0, length: 16 }
+        ];
+
+        function renderCustom64Grid() {
+            const container = document.getElementById('custom-64-grid');
+            if (!container) return;
+            container.innerHTML = '';
+
+            const allInputs = [];
+
+            CUSTOM_64_ROW_CONFIG.forEach((cfg, rowIdx) => {
+                const rowEl = document.createElement('div');
+                rowEl.className = 'custom-64-row';
+
+                for (let i = 0; i < cfg.length; i++) {
+                    const inp = document.createElement('input');
+                    inp.type = 'text';
+                    inp.maxLength = 1;
+                    inp.className = 'custom-64-input';
+                    inp.dataset.row = String(rowIdx);
+                    inp.dataset.col = String(cfg.startCol + i);
+                    inp.dataset.idx = String(allInputs.length);
+
+                    const myIdx = allInputs.length;
+
+                    inp.addEventListener('input', (e) => {
+                        if (e.isComposing) return;
+                        inp.value = inp.value.toUpperCase();
+                        if (inp.value.length >= 1 && myIdx + 1 < allInputs.length) {
+                            allInputs[myIdx + 1].focus();
+                        }
+                    });
+
+                    inp.addEventListener('compositionend', () => {
+                        inp.value = inp.value.toUpperCase();
+                        if (inp.value.length >= 1 && myIdx + 1 < allInputs.length) {
+                            allInputs[myIdx + 1].focus();
+                        }
+                    });
+
+                    inp.addEventListener('keydown', (e) => {
+                        if (e.key === ' ') {
+                            e.preventDefault();
+                            inp.value = '';
+                            if (myIdx + 1 < allInputs.length) allInputs[myIdx + 1].focus();
+                        } else if (e.key === 'Backspace' && inp.value === '' && myIdx > 0) {
+                            e.preventDefault();
+                            allInputs[myIdx - 1].value = '';
+                            allInputs[myIdx - 1].focus();
+                        } else if (e.key === 'ArrowRight' && myIdx + 1 < allInputs.length) {
+                            e.preventDefault();
+                            allInputs[myIdx + 1].focus();
+                        } else if (e.key === 'ArrowLeft' && myIdx > 0) {
+                            e.preventDefault();
+                            allInputs[myIdx - 1].focus();
+                        } else if (e.key === 'ArrowDown' && rowIdx < 3) {
+                            e.preventDefault();
+                            const curCol = Number(inp.dataset.col);
+                            const nextTarget = allInputs.find(el => Number(el.dataset.row) === rowIdx + 1 && Number(el.dataset.col) === curCol)
+                                || allInputs.find(el => Number(el.dataset.row) === rowIdx + 1);
+                            if (nextTarget) nextTarget.focus();
+                        } else if (e.key === 'ArrowUp' && rowIdx > 0) {
+                            e.preventDefault();
+                            const curCol = Number(inp.dataset.col);
+                            const prevTarget = allInputs.find(el => Number(el.dataset.row) === rowIdx - 1 && Number(el.dataset.col) === curCol)
+                                || allInputs.find(el => Number(el.dataset.row) === rowIdx - 1);
+                            if (prevTarget) prevTarget.focus();
+                        }
+                    });
+
+                    inp.addEventListener('paste', (e) => {
+                        const text = (e.clipboardData || window.clipboardData).getData('text');
+                        if (!text) return;
+                        e.preventDefault();
+                        if (text.includes('\n')) {
+                            const lines = text.split(/\r?\n/);
+                            let lastIdx = myIdx;
+                            lines.forEach((line, lineOffset) => {
+                                const targetRow = rowIdx + lineOffset;
+                                if (targetRow > 3) return;
+                                const startC = lineOffset === 0 ? Number(inp.dataset.col) : 0;
+                                const chars = Array.from(line.toUpperCase());
+                                for (let k = 0; k < chars.length && (startC + k) < 16; k++) {
+                                    const idx = targetRow * 16 + startC + k;
+                                    if (allInputs[idx]) {
+                                        allInputs[idx].value = chars[k] === ' ' ? '' : chars[k];
+                                        lastIdx = idx;
+                                    }
+                                }
+                            });
+                            const nextFocus = Math.min(allInputs.length - 1, lastIdx + 1);
+                            allInputs[nextFocus].focus();
+                        } else {
+                            const chars = Array.from(text.toUpperCase());
+                            for (let k = 0; k < chars.length && (myIdx + k) < allInputs.length; k++) {
+                                allInputs[myIdx + k].value = chars[k] === ' ' ? '' : chars[k];
+                            }
+                            const nextFocus = Math.min(allInputs.length - 1, myIdx + chars.length);
+                            allInputs[nextFocus].focus();
+                        }
+                    });
+
+                    allInputs.push(inp);
+                    rowEl.appendChild(inp);
+                }
+
+                container.appendChild(rowEl);
+            });
+        }
+
+        function buildCustom64Layout() {
+            const layout = [
+                Array(16).fill(""),
+                Array(16).fill(""),
+                Array(16).fill(""),
+                Array(16).fill("")
+            ];
+            const inputs = document.querySelectorAll('#custom-64-grid .custom-64-input');
+            let hasAnyChar = false;
+            inputs.forEach(inp => {
+                const r = parseInt(inp.dataset.row, 10);
+                const c = parseInt(inp.dataset.col, 10);
+                const val = inp.value ? inp.value.trim().toUpperCase() : "";
+                if (!isNaN(r) && !isNaN(c) && r >= 0 && r < 4 && c >= 0 && c < 16 && val !== "") {
+                    layout[r][c] = val;
+                    hasAnyChar = true;
+                }
+            });
+            return { layout, hasAnyChar };
+        }
+
+        async function custom64Set() {
+            if (!currentRoomId) {
+                showPopup("Thông báo", "Vui lòng chọn hoặc tạo phòng trước!");
+                return;
+            }
+            const { layout } = buildCustom64Layout();
+            const rawText = getPuzzleStringWithSpaces(layout, false);
+
+            currentLayout = layout;
+            currentPuzzleRaw = rawText;
+            usedChars = [];
+            controllerMarkedPositions = [];
+            controllerRevealedPositions = [];
+            controllerFullReveal = false;
+
+            const { error } = await db.from('wheel_game').update({
+                puzzle_text: rawText,
+                revealed_chars: "",
+                pending_positions: "",
+                marked_positions: "",
+                revealed_positions: "",
+                board_layout: JSON.stringify(layout),
+                decoding_positions: "",
+                is_full_reveal: false
+            }).eq('room_id', currentRoomId);
+
+            if (!error) {
+                document.getElementById('st-puz').innerText = rawText;
+                renderKeyboard();
+                renderControllerPuzzleGrid();
+            } else {
+                console.error('Lỗi custom64Set:', error);
+            }
+        }
+
+        async function custom64ShowText() {
+            if (!currentRoomId) {
+                showPopup("Thông báo", "Vui lòng chọn hoặc tạo phòng trước!");
+                return;
+            }
+            const { layout: typedLayout, hasAnyChar } = buildCustom64Layout();
+            const targetLayout = hasAnyChar ? typedLayout : (currentLayout || typedLayout);
+            const rawText = getPuzzleStringWithSpaces(targetLayout, false);
+
+            const allPositions = [];
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 16; c++) {
+                    const ch = getCharFromCell(targetLayout[r] ? targetLayout[r][c] : null);
+                    if (ch && ch !== '') {
+                        const pos = rcToPosition(r, c);
+                        if (pos) allPositions.push(pos);
+                    }
+                }
+            }
+
+            currentLayout = targetLayout;
+            currentPuzzleRaw = rawText;
+            usedChars = [...VIETNAMESE_ALPHABET];
+            controllerMarkedPositions = [];
+            controllerRevealedPositions = [...allPositions];
+            controllerFullReveal = true;
+
+            const { error } = await db.from('wheel_game').update({
+                puzzle_text: rawText,
+                board_layout: JSON.stringify(targetLayout),
+                revealed_chars: usedChars.join(','),
+                pending_positions: "",
+                marked_positions: "",
+                revealed_positions: allPositions.join(','),
+                decoding_positions: "",
+                is_full_reveal: true
+            }).eq('room_id', currentRoomId);
+
+            if (!error) {
+                document.getElementById('st-puz').innerText = rawText;
+                renderKeyboard();
+                renderControllerPuzzleGrid();
+            } else {
+                console.error('Lỗi custom64ShowText:', error);
+            }
+        }
+
+        async function custom64Reset() {
+            if (!currentRoomId) {
+                showPopup("Thông báo", "Vui lòng chọn hoặc tạo phòng trước!");
+                return;
+            }
+            await resetBoard();
+        }
+
+        function custom64ClearText() {
+            const inputs = document.querySelectorAll('#custom-64-grid .custom-64-input');
+            inputs.forEach(inp => { inp.value = ''; });
+            if (inputs[0]) inputs[0].focus();
+        }
+
+        function renderControllerPuzzleGrid() {
+            const gridEl = document.getElementById('controller-puzzle-grid');
+            if (!gridEl) return;
+            gridEl.innerHTML = '';
+
+            const markedSet = new Set(controllerMarkedPositions);
+            const revealedSet = new Set(controllerRevealedPositions);
+
+            for (let r = 0; r < 4; r++) {
+                for (let c = 0; c < 16; c++) {
+                    const pos = rcToPosition(r, c);
+                    const cellData = (currentLayout && Array.isArray(currentLayout[r])) ? currentLayout[r][c] : null;
+                    const char = getCharFromCell(cellData);
+                    const isDecoding = !!(cellData && typeof cellData === 'object' && cellData.isDecoding);
+                    const hasChar = Boolean(char && String(char).trim() !== '');
+
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'ctrl-cell-btn';
+
+                    if (!hasChar) {
+                        btn.innerText = String(pos);
+                        btn.disabled = true;
+                        btn.title = `Ô ${pos} (Trống)`;
+                    } else {
+                        const cleanChar = String(char).trim().toUpperCase();
+                        btn.innerText = cleanChar;
+
+                        const isRevealed = revealedSet.has(pos) || (controllerFullReveal && !isDecoding);
+                        const isMarked = markedSet.has(pos);
+
+                        if (isRevealed) {
+                            btn.classList.add('revealed');
+                            btn.disabled = true;
+                            btn.title = `Ô ${pos}: ${cleanChar} (Đã mở)`;
+                        } else if (isMarked) {
+                            btn.classList.add('marked');
+                            btn.title = `Ô ${pos}: ${cleanChar} (Đã đánh dấu - Bấm để mở chữ)`;
+                            btn.onclick = () => handleControllerCellClick(pos);
+                        } else if (isDecoding) {
+                            btn.classList.add('decoding');
+                            btn.title = `Ô ${pos}: ${cleanChar} (Ô giải mã - Bấm lần 1 để đánh dấu, lần 2 để mở)`;
+                            btn.onclick = () => handleControllerCellClick(pos);
+                        } else {
+                            btn.classList.add('has-char');
+                            btn.title = `Ô ${pos}: ${cleanChar} (Bấm lần 1 để đánh dấu, lần 2 để mở)`;
+                            btn.onclick = () => handleControllerCellClick(pos);
+                        }
+                    }
+
+                    gridEl.appendChild(btn);
+                }
+            }
+        }
+
+        function handleControllerCellClick(pos) {
+            if (!currentRoomId || !currentLayout) return;
+            const rc = positionToRC(pos);
+            if (!rc) return;
+            const cellVal = currentLayout[rc.r] ? currentLayout[rc.r][rc.c] : null;
+            const ch = getCharFromCell(cellVal);
+            if (!ch) return;
+            const isDecoding = !!(cellVal && typeof cellVal === 'object' && cellVal.isDecoding);
+
+            if (controllerRevealedPositions.includes(pos) || (controllerFullReveal && !isDecoding)) {
+                return;
+            }
+
+            const soundStep1 = document.getElementById('select-sound-step1')?.value;
+            const soundStep2 = document.getElementById('select-sound-step2')?.value;
+
+            if (!controllerMarkedPositions.includes(pos)) {
+                // Bấm lần 1: Tương tự mở lần 1 chỉ dành cho ô đó
+                controllerMarkedPositions = [...controllerMarkedPositions, pos];
+                renderControllerPuzzleGrid();
+
+                if (soundStep1 && soundStep1 !== 'none') {
+                    triggerSound(soundStep1);
+                }
+
+                const markedSnapshot = controllerMarkedPositions.join(',');
+                pendingCellWrites++;
+                cellUpdateQueue = cellUpdateQueue.then(async () => {
+                    try {
+                        await db.from('wheel_game').update({
+                            marked_positions: markedSnapshot
+                        }).eq('room_id', currentRoomId);
+                    } catch (err) {
+                        console.error(`Lỗi mở lần 1 tại ô ${pos}:`, err);
+                    } finally {
+                        pendingCellWrites = Math.max(0, pendingCellWrites - 1);
+                    }
+                });
+            } else {
+                // Bấm lần 2: Tương tự mở lần 2 chỉ dành cho ô đó
+                controllerMarkedPositions = controllerMarkedPositions.filter(p => p !== pos);
+                if (!controllerRevealedPositions.includes(pos)) {
+                    controllerRevealedPositions = [...controllerRevealedPositions, pos];
+                }
+                renderControllerPuzzleGrid();
+
+                if (soundStep2 && soundStep2 !== 'none') {
+                    triggerSound(soundStep2);
+                }
+
+                const markedSnapshot = controllerMarkedPositions.join(',');
+                const revealedSnapshot = controllerRevealedPositions.join(',');
+                pendingCellWrites++;
+                cellUpdateQueue = cellUpdateQueue.then(async () => {
+                    try {
+                        await db.from('wheel_game').update({
+                            marked_positions: markedSnapshot,
+                            revealed_positions: revealedSnapshot
+                        }).eq('room_id', currentRoomId);
+                    } catch (err) {
+                        console.error(`Lỗi mở lần 2 tại ô ${pos}:`, err);
+                    } finally {
+                        pendingCellWrites = Math.max(0, pendingCellWrites - 1);
+                    }
+                });
+            }
+        }
+
         async function loadCurrentState() {
             const { data, error } = await db.from('wheel_game').select('*').eq('room_id', currentRoomId).maybeSingle();
             if (data) {
@@ -1624,6 +2211,9 @@
 
                 usedChars = data.revealed_chars ? data.revealed_chars.split(',') : [];
                 currentPuzzleRaw = data.puzzle_text || "";
+                controllerMarkedPositions = parsePosListStr(data.marked_positions);
+                controllerRevealedPositions = parsePosListStr(data.revealed_positions);
+                controllerFullReveal = !!data.is_full_reveal;
 
                 if (data.board_layout) {
                     try { currentLayout = JSON.parse(data.board_layout); } catch (e) { currentLayout = null; }
@@ -1645,15 +2235,19 @@
 
                 updateScoreUI();
                 renderKeyboard();
+                renderControllerPuzzleGrid();
                 if ('buzzer_player' in data) lastBuzzerState = data.buzzer_player;
 
                 if (data.border_color && data.border_color.includes('|TIMERPOS:')) {
-                    const posStr = data.border_color.split('|TIMERPOS:')[1];
+                    const posStr = data.border_color.split('|TIMERPOS:')[1].split('|')[0];
                     const posNum = parseInt(posStr, 10);
                     if (!isNaN(posNum) && posNum >= 1 && posNum <= 64) {
                         const selectEl = document.getElementById('select-board-timer-pos');
                         if (selectEl) selectEl.value = String(posNum);
                     }
+                }
+                if (data.border_color) {
+                    syncCellColorDropdownsFromBorder(data.border_color);
                 }
             }
         }
@@ -1800,7 +2394,7 @@
                 }
             } else {
                 const actions = `
-            <button onclick="loadFixedPuzzle()" style="background: var(--pink);color: black; width: 100%; padding: 15px; margin-bottom: 10px;">Ô CHỮ CỐ ĐỊNH</button>
+            <button onclick="loadFixedPuzzle()" style="background: #ff00cc; color: #000000 !important; width: 100%; padding: 15px; margin-bottom: 10px;">Ô CHỮ CỐ ĐỊNH</button>
             <button onclick="showCategoryPicker()" style="background: red;color: white; width: 100%; padding: 15px;">CHỌN 1 TRONG 3 CHỦ ĐỀ</button>
         `;
                 showPopup(roundName, "Lựa chọn chế độ:", actions);
@@ -1840,6 +2434,9 @@
 
             currentPuzzleRaw = rawText;
             usedChars = [];
+            controllerMarkedPositions = [];
+            controllerRevealedPositions = [];
+            controllerFullReveal = false;
 
             const decodingPositions = extractDecodingPositions(layout);
 
@@ -1861,6 +2458,7 @@
                 document.getElementById('st-puz').innerText = rawText;
                 console.log(`Đã gửi bảng: ${decodingPositions.length} ô giải mã tại vị trí [${decodingPositions.join(', ')}]`);
                 renderKeyboard();
+                renderControllerPuzzleGrid();
                 triggerSelectedOpenWordSound();
             } else {
                 console.error('Lỗi sendToBoard:', error);
@@ -1924,6 +2522,8 @@
                 try {
                     if (mode === 1) {
                         if (!marked.includes(pos)) marked.push(pos);
+                        controllerMarkedPositions = [...marked];
+                        renderControllerPuzzleGrid();
 
                         await db.from('wheel_game').update({
                             marked_positions: marked.join(',')
@@ -1941,6 +2541,9 @@
                         if (ch) {
                             if (!revPos.includes(pos)) revPos.push(pos);
                             marked = marked.filter(p => p !== pos);
+                            controllerMarkedPositions = [...marked];
+                            controllerRevealedPositions = [...revPos];
+                            renderControllerPuzzleGrid();
 
                             await db.from('wheel_game').update({
                                 marked_positions: marked.join(','),
@@ -1964,6 +2567,31 @@
             await db.from('wheel_game').update({ pending_positions: '' }).eq('room_id', currentRoomId);
         }
 
+        function syncCellColorDropdownsFromBorder(borderColorStr) {
+            if (!borderColorStr || !borderColorStr.includes('|CELLCOLORS:')) return;
+            const match = borderColorStr.match(/\|CELLCOLORS:([^|]*)/);
+            if (!match || !match[1]) return;
+            const parts = match[1].split(',');
+            const emptySel = document.getElementById('select-cell-empty-color');
+            const unopenedSel = document.getElementById('select-cell-unopened-color');
+            const markedSel = document.getElementById('select-cell-marked-color');
+            if (emptySel && parts[0]) emptySel.value = parts[0].trim();
+            if (unopenedSel && parts[1]) unopenedSel.value = parts[1].trim();
+            if (markedSel && parts[2]) markedSel.value = parts[2].trim();
+        }
+
+        function getCellColorsTagFromUI() {
+            const emptyColor = document.getElementById('select-cell-empty-color')?.value || '#61a252';
+            const unopenedColor = document.getElementById('select-cell-unopened-color')?.value || '#ffffff';
+            const markedColor = document.getElementById('select-cell-marked-color')?.value || '#0000ff';
+            return `${emptyColor},${unopenedColor},${markedColor}`;
+        }
+
+        async function applyCellColorsFromUI() {
+            if (!currentRoomId) return;
+            await updateBorderColorComponents({ cellColors: getCellColorsTagFromUI() });
+        }
+
         async function updateBorderColorComponents(opts = {}, extraFields = {}) {
             const { data: row } = await db.from('wheel_game').select('border_color').eq('room_id', currentRoomId).maybeSingle();
             let raw = (row && row.border_color) ? row.border_color : 'rgb(128,0,128)';
@@ -1972,22 +2600,34 @@
             let banner = '';
             let timerPos = '';
             let allowedBuzzer = '';
+            let timerState = '';
+            let cellColors = '';
 
             let temp = raw;
+            if (temp.includes('|CELLCOLORS:')) {
+                const match = temp.match(/\|CELLCOLORS:([^|]*)/);
+                if (match) cellColors = match[1];
+                temp = temp.replace(/\|CELLCOLORS:[^|]*/, '');
+            }
+            if (temp.includes('|TIMERSTATE:')) {
+                const match = temp.match(/\|TIMERSTATE:([^|]*)/);
+                if (match) timerState = match[1];
+                temp = temp.replace(/\|TIMERSTATE:[^|]*/, '');
+            }
             if (temp.includes('|ALLOWED_BUZZER:')) {
-                const parts = temp.split('|ALLOWED_BUZZER:');
-                temp = parts[0];
-                allowedBuzzer = parts[1] ? parts[1].split('|')[0] : '';
+                const match = temp.match(/\|ALLOWED_BUZZER:([^|]*)/);
+                if (match) allowedBuzzer = match[1];
+                temp = temp.replace(/\|ALLOWED_BUZZER:[^|]*/, '');
             }
             if (temp.includes('|TIMERPOS:')) {
-                const parts = temp.split('|TIMERPOS:');
-                temp = parts[0];
-                timerPos = parts[1] ? parts[1].split('|')[0] : '';
+                const match = temp.match(/\|TIMERPOS:([^|]*)/);
+                if (match) timerPos = match[1];
+                temp = temp.replace(/\|TIMERPOS:[^|]*/, '');
             }
             if (temp.includes('|BANNER:')) {
-                const parts = temp.split('|BANNER:');
-                temp = parts[0];
-                banner = parts[1] ? parts[1].split('|')[0] : '';
+                const match = temp.match(/\|BANNER:([^|]*)/);
+                if (match) banner = match[1];
+                temp = temp.replace(/\|BANNER:[^|]*/, '');
             }
             if (temp) color = temp;
 
@@ -1995,11 +2635,15 @@
             if ('banner' in opts) banner = opts.banner;
             if ('timerPos' in opts) timerPos = opts.timerPos;
             if ('allowedBuzzer' in opts) allowedBuzzer = opts.allowedBuzzer;
+            if ('timerState' in opts) timerState = opts.timerState;
+            if ('cellColors' in opts) cellColors = opts.cellColors;
 
             let result = color;
             if (banner !== undefined && banner !== '') result += `|BANNER:${banner}`;
             if (timerPos !== undefined && timerPos !== '') result += `|TIMERPOS:${timerPos}`;
             if (allowedBuzzer !== undefined && allowedBuzzer !== '' && allowedBuzzer !== 'all') result += `|ALLOWED_BUZZER:${allowedBuzzer}`;
+            if (timerState !== undefined && timerState !== '') result += `|TIMERSTATE:${timerState}`;
+            if (cellColors !== undefined && cellColors !== '') result += `|CELLCOLORS:${cellColors}`;
 
             const updatePayload = { border_color: result, ...extraFields };
             await db.from('wheel_game').update(updatePayload).eq('room_id', currentRoomId);
@@ -2026,8 +2670,11 @@
             }
             countdownValue = 45;
             document.getElementById('st-timer').innerText = countdownValue;
-            stopCountdown();
-            await db.from('wheel_game').update({ timer: countdownValue }).eq('room_id', currentRoomId);
+            await stopCountdown(false);
+            await updateBorderColorComponents(
+                { timerState: `0:45:${Date.now()}` },
+                { timer: countdownValue }
+            );
             console.log("Đã đặt thời gian về 45s cho câu hỏi phụ ĐB");
         }
 
@@ -2037,7 +2684,7 @@
                 return;
             }
             if (quickInterval) clearInterval(quickInterval);
-            stopCountdown();
+            await stopCountdown(false);
 
             if (!currentLayout) {
                 const { data: bg } = await db.from('wheel_game').select('board_layout').eq('room_id', currentRoomId).maybeSingle();
@@ -2097,6 +2744,10 @@
                 marked = marked.filter(p => p !== pos);
             });
 
+            controllerMarkedPositions = [...marked];
+            controllerRevealedPositions = [...revPos];
+            renderControllerPuzzleGrid();
+
             // Đồng bộ lại thời gian từ DB nếu biến đếm hiện tại không hợp lệ
             if (countdownValue <= 0) {
                 const { data: gameRow } = await db.from('wheel_game').select('timer').eq('room_id', currentRoomId).maybeSingle();
@@ -2125,13 +2776,13 @@
                 }
             );
 
-            startCountdown();
+            await startCountdown();
             startRandomLetterReveal();
         }
 
         function db5Stop() {
             if (quickInterval) clearInterval(quickInterval);
-            stopCountdown();
+            stopCountdown(true);
             console.log("Đã dừng hiện chữ và dừng đồng hồ ĐB");
         }
 
@@ -2176,7 +2827,7 @@
             );
 
             // 3. Đồng hồ tính tiếp số thời gian còn lại
-            startCountdown();
+            await startCountdown();
 
             // 2. Các chữ cái còn lại tiếp tục lần lượt được lật mở
             startRandomLetterReveal();
@@ -2188,7 +2839,7 @@
                 return;
             }
             if (quickInterval) clearInterval(quickInterval);
-            stopCountdown();
+            await stopCountdown(true);
 
             const selectEl = document.getElementById('select-db5-player');
             if (selectEl) {
@@ -2217,9 +2868,13 @@
             usedChars = [];
             currentLayout = null;
             currentPuzzleRaw = "";
+            controllerMarkedPositions = [];
+            controllerRevealedPositions = [];
+            controllerFullReveal = false;
             document.getElementById('st-puz').innerText = "-";
             document.getElementById('st-cat').innerText = "-";
             renderKeyboard();
+            renderControllerPuzzleGrid();
             console.log("Đã reset bảng trống đặc biệt với viền màu trắng (giữ nguyên thời gian, khóa chuông)");
         }
 
@@ -2264,6 +2919,8 @@
 
                     const randomPos = availablePositions[Math.floor(Math.random() * availablePositions.length)];
                     revPos.push(randomPos);
+                    controllerRevealedPositions = [...revPos];
+                    renderControllerPuzzleGrid();
 
                     await db.from('wheel_game').update({
                         revealed_positions: revPos.join(',')
@@ -2276,7 +2933,11 @@
 
         async function quickStart() {
             usedChars = [];
+            controllerMarkedPositions = [];
+            controllerRevealedPositions = [];
+            controllerFullReveal = false;
             renderKeyboard();
+            renderControllerPuzzleGrid();
             lastBuzzerState = null;
 
             await updateBorderColorComponents(
@@ -2321,45 +2982,98 @@
             startRandomLetterReveal();
         }
 
-        function startCountdown() {
+        async function startCountdown() {
             if (countdownInterval) clearInterval(countdownInterval);
+            if (!currentRoomId || countdownValue <= 0) {
+                timerRunning = false;
+                return;
+            }
+
+            timerRunning = true;
+            timerSessionId = Date.now();
+            timerEndMs = Date.now() + countdownValue * 1000;
+
+            try {
+                await updateBorderColorComponents(
+                    { timerState: `1:${countdownValue}:${timerSessionId}` },
+                    { timer: countdownValue }
+                );
+            } catch (e) {
+                console.error("Lỗi đồng bộ bắt đầu đồng hồ:", e);
+            }
+
             countdownInterval = setInterval(async () => {
-                if (countdownValue > 0) {
-                    countdownValue--;
+                if (!timerRunning) {
+                    clearInterval(countdownInterval);
+                    countdownInterval = null;
+                    return;
+                }
+                const remaining = Math.max(0, Math.ceil((timerEndMs - Date.now()) / 1000));
+                if (remaining !== countdownValue) {
+                    countdownValue = remaining;
                     const timerEl = document.getElementById('st-timer');
                     if (timerEl) timerEl.innerText = countdownValue;
 
                     if (countdownValue === 0) {
+                        clearInterval(countdownInterval);
+                        countdownInterval = null;
+                        timerRunning = false;
                         quickStop();
-                        await db.from('wheel_game').update({
-                            timer: 0,
-                            is_buzzer_locked: true
-                        }).eq('room_id', currentRoomId);
+                        try {
+                            await updateBorderColorComponents(
+                                { timerState: `0:0:${Date.now()}` },
+                                { timer: 0, is_buzzer_locked: true }
+                            );
+                        } catch (e) {
+                            console.error("Lỗi kết thúc đồng hồ:", e);
+                        }
                     } else {
-                        await db.from('wheel_game').update({ timer: countdownValue }).eq('room_id', currentRoomId);
+                        db.from('wheel_game')
+                            .update({ timer: countdownValue })
+                            .eq('room_id', currentRoomId)
+                            .then(({ error }) => {
+                                if (error) console.error("Lỗi cập nhật timer:", error);
+                            });
                     }
-                } else {
-                    clearInterval(countdownInterval);
                 }
-            }, 1000);
+            }, 250);
         }
 
-        function stopCountdown() {
-            if (countdownInterval) clearInterval(countdownInterval);
+        async function stopCountdown(syncToDb = true) {
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+            const wasRunning = timerRunning;
+            timerRunning = false;
+            if (syncToDb && currentRoomId && wasRunning) {
+                try {
+                    await updateBorderColorComponents(
+                        { timerState: `0:${countdownValue}:${Date.now()}` },
+                        { timer: countdownValue }
+                    );
+                } catch (e) {
+                    console.error("Lỗi dừng đồng hồ:", e);
+                }
+            }
         }
 
         async function resetCountdown() {
             countdownValue = 45;
             document.getElementById('st-timer').innerText = countdownValue;
-            stopCountdown();
-            await db.from('wheel_game').update({ timer: countdownValue }).eq('room_id', currentRoomId);
+            await stopCountdown(false);
+            if (currentRoomId) {
+                await updateBorderColorComponents(
+                    { timerState: `0:45:${Date.now()}` },
+                    { timer: countdownValue }
+                );
+            }
         }
 
         async function setTimer(seconds) {
             countdownValue = seconds;
             document.getElementById('st-timer').innerText = countdownValue;
-            stopCountdown();
-            await db.from('wheel_game').update({ timer: countdownValue }).eq('room_id', currentRoomId);
+            await stopCountdown(false);
 
             if (seconds === 30) {
                 const sound30 = document.getElementById('select-sound-30s')?.value;
@@ -2369,7 +3083,7 @@
                 if (sound10) triggerSound(sound10);
             }
 
-            startCountdown();
+            await startCountdown();
         }
 
         function stopAllSounds() {
@@ -2431,7 +3145,10 @@
                 targetChars.forEach(char => {
                     if (!usedChars.includes(char)) usedChars.push(char);
                 });
+                controllerMarkedPositions = [...marked];
+                controllerRevealedPositions = [...revPos];
                 renderKeyboard();
+                renderControllerPuzzleGrid();
 
                 await db.from('wheel_game').update({
                     revealed_positions: revPos.join(','),
@@ -2457,6 +3174,7 @@
 
         async function revealAll(isCorrect = false) {
             usedChars = [...VIETNAMESE_ALPHABET];
+            controllerFullReveal = true;
 
             const decodingPositions = extractDecodingPositions(currentLayout);
 
@@ -2481,6 +3199,7 @@
             }
 
             renderKeyboard();
+            renderControllerPuzzleGrid();
         }
 
         async function resetBoard() {
@@ -2503,9 +3222,13 @@
                 }
             );
             usedChars = []; currentLayout = null; currentPuzzleRaw = "";
+            controllerMarkedPositions = [];
+            controllerRevealedPositions = [];
+            controllerFullReveal = false;
             document.getElementById('st-puz').innerText = "-";
             document.getElementById('st-cat').innerText = "-";
             renderKeyboard();
+            renderControllerPuzzleGrid();
         }
 
         async function restoreLetter(char) {
@@ -2728,9 +3451,15 @@
             return baseVal * freq;
         }
 
+        function resetPlayerFrequency(p) {
+            const freqEl = document.getElementById(`freq-${p}`);
+            if (freqEl) freqEl.value = 1;
+        }
+
         async function addScore(p, t) {
             const val = getPlayerScoreDelta(p);
             scores[p][t] += val;
+            resetPlayerFrequency(p);
 
             // Textbox nhập điểm không tự xóa khi bấm nút Tổng +, Vòng +, Vòng -
             await syncScores();
@@ -2739,6 +3468,7 @@
         async function subScore(p, t) {
             const val = getPlayerScoreDelta(p);
             scores[p][t] -= val;
+            resetPlayerFrequency(p);
 
             // Textbox nhập điểm không tự xóa khi bấm nút Tổng +, Vòng +, Vòng -
             await syncScores();
@@ -2747,6 +3477,7 @@
         async function addRoundToTotal(p) {
             if (scores[p]) {
                 scores[p].total += (scores[p].round || 0);
+                resetPlayerFrequency(p);
                 await syncScores();
             }
         }
@@ -2898,6 +3629,9 @@
             decodingPositions.forEach(p => {
                 if (!currentRev.includes(p)) currentRev.push(p);
             });
+
+            controllerRevealedPositions = [...currentRev];
+            renderControllerPuzzleGrid();
 
             await db.from('wheel_game').update({
                 revealed_positions: currentRev.join(',')

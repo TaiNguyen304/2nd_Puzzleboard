@@ -11,6 +11,9 @@
             --vibrant-pink: #ff00cc;
             --deep-bg: #001a00;
             --border-color: rgb(128, 0, 128);
+            --cell-empty-bg: #61a252;
+            --cell-unopened-bg: #ffffff;
+            --cell-marked-bg: #0000ff;
         }
 
         /* Font-weight bold cho toàn bộ văn bản */
@@ -163,7 +166,7 @@
             flex-shrink: 0;
             margin: 0;
             padding: 0;
-            background-color: #61a252;
+            background-color: var(--cell-empty-bg, #61a252);
             background-image: none;
 
             display: flex;
@@ -176,7 +179,7 @@
 
         .cell.active {
             background-image: none;
-            background-color: white;
+            background-color: var(--cell-unopened-bg, #ffffff);
             box-shadow: none !important;
             border: none !important;
             outline: none !important;
@@ -197,7 +200,7 @@
 
         .cell.marked {
             background-image: none;
-            background-color: blue;
+            background-color: var(--cell-marked-bg, #0000ff);
             box-shadow: none !important;
             border: none !important;
             outline: none !important;
@@ -764,6 +767,14 @@
                     const ab = bc.split('|ALLOWED_BUZZER:')[1].split('|')[0];
                     newBorder += `|ALLOWED_BUZZER:${ab}`;
                 }
+                if (bc.includes('|TIMERSTATE:')) {
+                    const ts = bc.split('|TIMERSTATE:')[1].split('|')[0];
+                    newBorder += `|TIMERSTATE:${ts}`;
+                }
+                if (bc.includes('|CELLCOLORS:')) {
+                    const cc = bc.split('|CELLCOLORS:')[1].split('|')[0];
+                    newBorder += `|CELLCOLORS:${cc}`;
+                }
             }
 
             // Gửi yêu cầu cập nhật chuông chống tranh chấp (Chỉ cập nhật nếu buzzer_player là null)
@@ -834,21 +845,46 @@
             bannerEl.innerHTML = html;
         }
 
+        function applyCellColorsFromBorderStr(str) {
+            let emptyColor = '#61a252';
+            let unopenedColor = '#ffffff';
+            let markedColor = '#0000ff';
+            if (str && str.includes('|CELLCOLORS:')) {
+                const match = str.match(/\|CELLCOLORS:([^|]*)/);
+                if (match && match[1]) {
+                    const parts = match[1].split(',');
+                    if (parts[0] && /^#[0-9a-fA-F]{3,6}$/.test(parts[0].trim())) emptyColor = parts[0].trim();
+                    if (parts[1] && /^#[0-9a-fA-F]{3,6}$/.test(parts[1].trim())) unopenedColor = parts[1].trim();
+                    if (parts[2] && /^#[0-9a-fA-F]{3,6}$/.test(parts[2].trim())) markedColor = parts[2].trim();
+                }
+            }
+            document.documentElement.style.setProperty('--cell-empty-bg', emptyColor);
+            document.documentElement.style.setProperty('--cell-unopened-bg', unopenedColor);
+            document.documentElement.style.setProperty('--cell-marked-bg', markedColor);
+        }
+
         function applyBorderColor(rawColor) {
             if (!rawColor) return;
             currentBorderColor = rawColor;
+            applyCellColorsFromBorderStr(rawColor);
             let color = rawColor;
             let bannerText = '';
+            if (color.includes('|CELLCOLORS:')) {
+                color = color.replace(/\|CELLCOLORS:[^|]*/, '');
+            }
+            if (color.includes('|TIMERSTATE:')) {
+                color = color.replace(/\|TIMERSTATE:[^|]*/, '');
+            }
             if (color.includes('|ALLOWED_BUZZER:')) {
-                color = color.split('|ALLOWED_BUZZER:')[0];
+                color = color.replace(/\|ALLOWED_BUZZER:[^|]*/, '');
             }
             if (color.includes('|TIMERPOS:')) {
-                color = color.split('|TIMERPOS:')[0];
+                color = color.replace(/\|TIMERPOS:[^|]*/, '');
             }
             if (color.includes('|BANNER:')) {
-                const parts = color.split('|BANNER:');
-                color = parts[0];
-                bannerText = parts[1] || '';
+                const match = color.match(/\|BANNER:([^|]*)/);
+                if (match) bannerText = match[1] || '';
+                color = color.replace(/\|BANNER:[^|]*/, '');
             }
             const container = document.getElementById('puzzle-main-container');
             const board = document.getElementById('board');
@@ -865,6 +901,99 @@
             }
 
             renderRoundBanner(bannerText);
+        }
+
+        let playerCountdownInterval = null;
+        let playerCurrentSeconds = 45;
+        let playerTimerRunning = false;
+        let playerTimerEndMs = 0;
+        let lastPlayerTimerSessionId = null;
+
+        function updatePlayerTimerUI(sec) {
+            const timerDisplay = document.getElementById('player1-timer');
+            if (timerDisplay) {
+                timerDisplay.innerText = String(sec ?? 0);
+            }
+        }
+
+        function startPlayerLocalCountdown() {
+            clearInterval(playerCountdownInterval);
+            playerCountdownInterval = setInterval(() => {
+                if (!playerTimerRunning) {
+                    clearInterval(playerCountdownInterval);
+                    playerCountdownInterval = null;
+                    return;
+                }
+                const nextSec = Math.max(0, Math.ceil((playerTimerEndMs - Date.now()) / 1000));
+                if (nextSec !== playerCurrentSeconds) {
+                    playerCurrentSeconds = nextSec;
+                    updatePlayerTimerUI(playerCurrentSeconds);
+                }
+                if (playerCurrentSeconds <= 0) {
+                    clearInterval(playerCountdownInterval);
+                    playerCountdownInterval = null;
+                    playerTimerRunning = false;
+                }
+            }, 200);
+        }
+
+        function parseTimerState(borderColorStr) {
+            if (!borderColorStr || typeof borderColorStr !== 'string') return null;
+            const match = borderColorStr.match(/\|TIMERSTATE:([^|]*)/);
+            if (!match || !match[1]) return null;
+            const parts = match[1].split(':');
+            if (parts.length < 3) return null;
+            return {
+                running: parts[0] === '1',
+                startSec: parseInt(parts[1], 10) || 0,
+                sessionId: parts[2]
+            };
+        }
+
+        function syncTimerFromData(data) {
+            if (!data) return;
+            const parsedState = data.border_color ? parseTimerState(data.border_color) : null;
+            const hasDbTimer = ('timer' in data && data.timer !== undefined && data.timer !== null && !isNaN(parseInt(data.timer, 10)));
+            const dbSec = hasDbTimer ? parseInt(data.timer, 10) : null;
+
+            if (parsedState) {
+                if (parsedState.running) {
+                    if (parsedState.sessionId !== lastPlayerTimerSessionId) {
+                        lastPlayerTimerSessionId = parsedState.sessionId;
+                        const initSec = (dbSec !== null && dbSec <= parsedState.startSec && dbSec >= 0) ? dbSec : parsedState.startSec;
+                        playerCurrentSeconds = initSec;
+                        playerTimerEndMs = Date.now() + playerCurrentSeconds * 1000;
+                        playerTimerRunning = playerCurrentSeconds > 0;
+                        updatePlayerTimerUI(playerCurrentSeconds);
+                        if (playerTimerRunning) {
+                            startPlayerLocalCountdown();
+                        } else {
+                            clearInterval(playerCountdownInterval);
+                            playerCountdownInterval = null;
+                        }
+                    } else if (playerTimerRunning && dbSec !== null) {
+                        const localRem = Math.max(0, Math.ceil((playerTimerEndMs - Date.now()) / 1000));
+                        if (Math.abs(localRem - dbSec) > 1) {
+                            playerTimerEndMs = Date.now() + dbSec * 1000;
+                            playerCurrentSeconds = dbSec;
+                            updatePlayerTimerUI(playerCurrentSeconds);
+                        }
+                    }
+                } else {
+                    lastPlayerTimerSessionId = parsedState.sessionId;
+                    clearInterval(playerCountdownInterval);
+                    playerCountdownInterval = null;
+                    playerTimerRunning = false;
+                    playerCurrentSeconds = dbSec !== null ? dbSec : parsedState.startSec;
+                    updatePlayerTimerUI(playerCurrentSeconds);
+                }
+                return;
+            }
+
+            if (hasDbTimer && !playerTimerRunning) {
+                playerCurrentSeconds = dbSec;
+                updatePlayerTimerUI(playerCurrentSeconds);
+            }
         }
 
         async function init() {
@@ -901,11 +1030,8 @@
                 updateBuzzerUI(data);
 
                 // Update timer display on initial load
-                if ('timer' in data) {
-                    const timerDisplay = document.getElementById('player1-timer');
-                    if (timerDisplay) {
-                        timerDisplay.innerText = data.timer || '0';
-                    }
+                if ('timer' in data || 'border_color' in data) {
+                    syncTimerFromData(data);
                 }
             }
 
@@ -989,11 +1115,8 @@
                 applyLightStyles(newData);
 
                 // Update timer display
-                if (newData.timer !== undefined) {
-                    const timerDisplay = document.getElementById('player1-timer');
-                    if (timerDisplay) {
-                        timerDisplay.innerText = newData.timer || '0';
-                    }
+                if ('timer' in newData || 'border_color' in newData) {
+                    syncTimerFromData(newData);
                 }
 
             }).subscribe();
@@ -1001,17 +1124,15 @@
             // Poll timer every second to ensure synchronization
             setInterval(async () => {
                 try {
-                    const { data } = await db.from('wheel_game').select('timer').eq('room_id', getRoomFilterValue()).maybeSingle();
+                    const { data } = await db.from('wheel_game').select('timer, border_color').eq('room_id', getRoomFilterValue()).maybeSingle();
                     if (data) {
-                        const timerDisplay = document.getElementById('player1-timer');
-                        if (timerDisplay) {
-                            timerDisplay.innerText = String(data.timer || '0');
-                        }
+                        syncTimerFromData(data);
+                        if (data.border_color) applyBorderColor(data.border_color);
                     }
                 } catch (e) {
                     console.error('Timer poll error:', e);
                 }
-            }, 500);
+            }, 1000);
         }
 
         createBoard();
