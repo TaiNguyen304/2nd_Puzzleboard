@@ -721,6 +721,31 @@
             border-radius: 4px;
         }
 
+        .category-picker-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .category-option {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 0.95rem;
+            background: #141414;
+            color: #39ff14;
+            border: 2px solid #ff00cc !important;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(255, 0, 204, 0.25);
+            letter-spacing: 0.5px;
+        }
+
+        .category-option:hover {
+            background: orange !important;
+            color: #000000 !important;
+            border-color: #ffffff !important;
+        }
+
         #lockOverlay {
             position: fixed;
             top: 0;
@@ -760,10 +785,79 @@
             box-shadow: 0 0 15px rgba(255, 0, 204, 0.7);
         }
 
+        .room-btn-pair {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 5px;
+            position: relative;
+            z-index: 80;
+        }
+
+        .room-btn-pair .btn-create-room,
+        .room-btn-pair .btn-rejoin-room {
+            flex: 1;
+            width: 50%;
+            margin-bottom: 0;
+            padding: 6px 4px;
+            font-size: 0.75rem;
+            border-radius: 4px;
+        }
+
         .btn-create-room {
             position: relative;
             z-index: 80;
             cursor: pointer !important;
+        }
+
+        .btn-rejoin-room {
+            position: relative;
+            z-index: 80;
+            cursor: pointer !important;
+            background-color: #800080;
+            color: #ffffff;
+            border: none;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .rejoin-input {
+            width: 100%;
+            padding: 12px 14px;
+            font-size: 1.25rem;
+            text-align: center;
+            letter-spacing: 4px;
+            background: #0d0d0d;
+            color: #39ff14;
+            border: 2px solid #ff00cc;
+            border-radius: 6px;
+            outline: none;
+            margin-top: 6px;
+        }
+
+        .rejoin-input:focus {
+            border-color: #39ff14;
+            box-shadow: 0 0 10px rgba(57, 255, 20, 0.45);
+        }
+
+        .rejoin-error-msg {
+            color: #ff4444;
+            font-size: 0.85rem;
+            min-height: 20px;
+            margin-top: 8px;
+        }
+
+        .rejoin-modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .rejoin-modal-actions button {
+            flex: 1;
+            padding: 12px 10px;
+            font-size: 0.95rem;
+            border-radius: 6px;
         }
 
         audio { display: none; }
@@ -918,8 +1012,11 @@
     <div id="lockOverlay">
         <div>
             <p class="lock-msg">VUI LÒNG BẤM TẠO PHÒNG ĐỂ BẮT ĐẦU</p>
-            <p class="lock-sub">Tất cả chức năng sẽ bị khóa cho đến khi tạo phòng.</p>
-            <button class="btn-create-room" style="max-width: 250px; margin: 16px auto 0 auto; padding: 12px 24px; font-size: 1.05rem; box-shadow: 0 0 25px rgba(255, 0, 0, 0.9); display: block;" onclick="generateRoomAndPasswords()">TẠO PHÒNG NGAY</button>
+            <p class="lock-sub">Tất cả chức năng sẽ bị khóa cho đến khi tạo phòng hoặc vào lại phòng.</p>
+            <div style="display: flex; gap: 12px; justify-content: center; margin: 16px auto 0 auto; max-width: 390px;">
+                <button class="btn-create-room" style="flex: 1; margin-bottom: 0; padding: 12px 10px; font-size: 0.95rem; box-shadow: 0 0 25px rgba(255, 0, 0, 0.9);" onclick="generateRoomAndPasswords()">TẠO PHÒNG NGAY</button>
+                <button class="btn-rejoin-room" style="flex: 1; margin-bottom: 0; padding: 12px 10px; font-size: 0.95rem; box-shadow: 0 0 25px rgba(128, 0, 128, 0.9); border: 1px solid #ff00cc;" onclick="openRejoinRoomPopup()">VÀO LẠI PHÒNG</button>
+            </div>
         </div>
     </div>
 
@@ -932,7 +1029,10 @@
                     <h3>TẠO PHÒNG & MẬT KHẨU</h3>
                 </div>
 
-                <button class="btn-create-room" onclick="generateRoomAndPasswords()">TẠO PHÒNG</button>
+                <div class="room-btn-pair">
+                    <button class="btn-create-room" onclick="generateRoomAndPasswords()">TẠO PHÒNG</button>
+                    <button class="btn-rejoin-room" onclick="openRejoinRoomPopup()">VÀO LẠI PHÒNG</button>
+                </div>
 
                 <div id="room-info-display" class="room-info-box">
                     <div class="room-header-row">
@@ -1614,8 +1714,14 @@
             }
         };
 
+        let controllerRealtimeChannel = null;
+
         function setupRealtime() {
-            db.channel('controller_buzz').on('postgres_changes', {
+            if (controllerRealtimeChannel) {
+                try { db.removeChannel(controllerRealtimeChannel); } catch (e) {}
+                controllerRealtimeChannel = null;
+            }
+            controllerRealtimeChannel = db.channel('controller_buzz_' + currentRoomId).on('postgres_changes', {
                 event: 'UPDATE',
                 schema: 'public',
                 table: 'wheel_game',
@@ -2410,10 +2516,11 @@
         }
 
         function showCategoryPicker() {
-            let btns = ``;
+            let btns = `<div class="category-picker-list">`;
             currentRoundData.Options.forEach((opt, idx) => {
                 btns += `<button class="category-option" onclick="selectCategoryByIndex(${idx}); closePopup();">${opt.cat.toUpperCase()}</button>`;
             });
+            btns += `</div>`;
             showPopup(selectedRoundName, "Danh sách chủ đề:", btns);
         }
 
@@ -3355,13 +3462,19 @@
             renderRestoreLetters();
         }
 
-        function showPopup(title, message, actionsHtml = "") {
+        function showPopup(title, message, actionsHtml = "", hideDefaultClose = false) {
             document.getElementById('modalTitle').innerText = title.toUpperCase();
             document.getElementById('modalBody').innerHTML = message;
             document.getElementById('modalActions').innerHTML = actionsHtml;
+            const closeBtn = document.querySelector('#mainModal .btn-close-popup');
+            if (closeBtn) closeBtn.style.display = hideDefaultClose ? 'none' : 'inline-flex';
             document.getElementById('mainModal').style.display = 'block';
         }
-        function closePopup() { document.getElementById('mainModal').style.display = 'none'; }
+        function closePopup() {
+            document.getElementById('mainModal').style.display = 'none';
+            const closeBtn = document.querySelector('#mainModal .btn-close-popup');
+            if (closeBtn) closeBtn.style.display = 'inline-flex';
+        }
 
         async function changeBorderColor(color) {
             await updateBorderColorComponents({ color });
@@ -3719,6 +3832,87 @@
             }, 2000);
         }
 
+        function syncRoomIdToUrl(roomId) {
+            try {
+                const u = new URL(window.location.href);
+                u.searchParams.set('roomid', String(roomId));
+                window.history.replaceState(null, '', u.toString());
+            } catch (e) {}
+        }
+
+        function openRejoinRoomPopup() {
+            const bodyHtml = `
+                <div style="text-align: center;">
+                    <label for="rejoin-room-id-input" style="display: block; font-size: 0.9rem; color: #39ff14; margin-bottom: 6px;">NHẬP MÃ PHÒNG (6 CHỮ SỐ)</label>
+                    <input type="text" id="rejoin-room-id-input" class="rejoin-input" maxlength="6" inputmode="numeric" placeholder="000000"
+                        oninput="this.value = this.value.replace(/\\D/g, '').slice(0, 6)"
+                        onkeydown="if (event.key === 'Enter') confirmRejoinRoom()">
+                    <div id="rejoin-error-msg" class="rejoin-error-msg"></div>
+                </div>
+            `;
+            const actionsHtml = `
+                <div class="rejoin-modal-actions">
+                    <button style="background: #008000; color: #ffffff;" onclick="confirmRejoinRoom()">XÁC NHẬN</button>
+                    <button style="background: #0000ff; color: #ffffff;" onclick="closePopup()">HỦY</button>
+                </div>
+            `;
+            showPopup("VÀO LẠI PHÒNG", bodyHtml, actionsHtml, true);
+            setTimeout(() => {
+                const inp = document.getElementById('rejoin-room-id-input');
+                if (inp) inp.focus();
+            }, 30);
+        }
+
+        async function confirmRejoinRoom() {
+            const inp = document.getElementById('rejoin-room-id-input');
+            const errEl = document.getElementById('rejoin-error-msg');
+            const roomIdInput = inp ? inp.value.trim() : '';
+
+            if (!/^\d{6}$/.test(roomIdInput)) {
+                if (errEl) errEl.innerText = 'Vui lòng nhập đúng mã phòng gồm 6 chữ số!';
+                if (inp) inp.focus();
+                return;
+            }
+
+            if (errEl) errEl.innerText = '';
+
+            let { data: roomData, error } = await db
+                .from('wheel_game')
+                .select('*')
+                .eq('room_id', roomIdInput)
+                .maybeSingle();
+
+            if (!roomData && !error) {
+                const numRes = await db
+                    .from('wheel_game')
+                    .select('*')
+                    .eq('room_id', Number(roomIdInput))
+                    .maybeSingle();
+                roomData = numRes.data;
+                error = numRes.error;
+            }
+
+            if (error) {
+                console.error("Lỗi khi vào lại phòng:", error);
+                if (errEl) errEl.innerText = 'Có lỗi kết nối khi tìm phòng!';
+                return;
+            }
+
+            if (!roomData) {
+                if (errEl) errEl.innerText = `Không tìm thấy phòng mã ${roomIdInput}!`;
+                return;
+            }
+
+            currentRoomId = String(roomData.room_id);
+            syncRoomIdToUrl(currentRoomId);
+            populateRoomInfo(roomData.room_id, roomData.pass_player1, roomData.pass_player2, roomData.pass_player3);
+            document.getElementById('lockOverlay').style.display = 'none';
+            closePopup();
+
+            await loadCurrentState();
+            setupRealtime();
+        }
+
         async function generateRoomAndPasswords() {
             const roomId = String(Math.floor(100000 + Math.random() * 900000));
             const passP1 = String(Math.floor(1000 + Math.random() * 9000));
@@ -3745,6 +3939,7 @@
             document.getElementById('lockOverlay').style.display = 'none';
 
             currentRoomId = roomId;
+            syncRoomIdToUrl(currentRoomId);
             await loadCurrentState();
             setupRealtime();
 
